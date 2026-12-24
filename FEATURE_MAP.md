@@ -33,29 +33,32 @@
 ## Where to change X
 | To change | Edit | Also touch |
 |---|---|---|
-| Tax brackets, rebates, thresholds, UIF ceiling, SDL rate | `api/app/tax_tables/2026_27.json` | `web/src/utils/taxEngine.ts::SARS_2027_CONFIG` (same numbers), `api/tests/test_engine.py`, `web/src/utils/taxEngine.test.ts` |
+| Tax brackets, rebates, thresholds, UIF ceiling, SDL rate | `api/app/tax_tables/2026_27.json` (values in F2) | `web/src/utils/taxEngine.ts::SARS_2027_CONFIG` (hand copy; feeds `web/src/utils/storage.ts::LocalTenantStorage` `seedInitialPayrollRun`), `api/tests/test_engine.py` (anchors 1878600 -> 648519.00, 1878601 -> 648519.45; rebates 17820/27585/30834 by age 25/65/75), `web/src/utils/taxEngine.test.ts` |
 | Add a new tax year | new JSON in `api/app/tax_tables/`, path in `api/app/engine.py::load_tax_table` (hardcodes 2026_27) | `web/src/utils/taxEngine.ts::SARS_2027_CONFIG`, `web/src/utils/sarsReports.ts::generateIrp5Certificates` year arg in `web/src/components/SarsComplianceView.tsx` |
 | Rebate/threshold age cut-offs (65, 75) | inline in `api/app/engine.py::calculate_rebates` and `api/app/engine.py::get_tax_threshold` | `web/src/utils/taxEngine.ts::SARS_2027_CONFIG` (`rebateAgeThresholds`) |
 | Allowed age range (16-100) / negative-gross check | inline in `api/app/engine.py::calculate_payroll` | `api/tests/test_api.py`, `api/tests/test_engine.py` |
 | Rounding rule | `api/app/engine.py::round_cents` | web rounds with `Math.round(x*100)/100` everywhere |
-| Implement ETI | `api/app/engine.py::calculate_eti` | `web/src/utils/storage.ts::seedInitialPayrollRun` (forces eti 0), `web/src/utils/taxEngine.ts::calculateEti` (reference impl) |
+| Implement ETI (make it cut employer cost) | `api/app/engine.py::calculate_eti` (stub -> 0.00) + `api/app/engine.py::calculate_payroll` (`total_employer_cost = gross + uif_employer + sdl`, add `- eti`) | reference `web/src/utils/taxEngine.ts::calculateEti` (F15); `web/src/utils/storage.ts::LocalTenantStorage` `seedInitialPayrollRun` (forces `eti: 0`, adds `etiAmount` back to `totalEmployerCost`: remove both); already wired: `api/app/schemas.py::PayrollCalculationResponse` `eti_amount` -> `web/src/utils/api.ts::PayrollCalculation` `etiAmount` -> slip `eti` in `web/src/components/PayrollRunView.tsx`; tests `web/src/utils/taxEngine.test.ts` calculateEti cases, add API ones in `api/tests/test_engine.py` |
 | New API endpoint | `api/app/main.py`, schema in `api/app/schemas.py` | `api/tests/test_api.py`, client fn in `web/src/utils/api.ts` |
-| CORS origins | inline `allow_origins` in `api/app/main.py` | none |
+| CORS origins | inline `allow_origins=["*"]` in `api/app/main.py` | none |
 | EMP201 due day / EMP501 due dates | `api/app/compliance.py::emp201_due_date` (inline day 7), `api/app/compliance.py::EMP501_INTERIM_DUE_MONTH` and siblings | `api/tests/test_compliance.py` |
 | Public-holiday corrections | `api/app/tax_tables/holiday_overrides.json` (`added` object, `removed` list) | `api/tests/test_compliance.py` |
-| Calendar reminders (3 days, 1 day) | inline triggers in `api/app/compliance.py::_event_lines` | none |
+| Calendar reminders (3 days, 1 day) | inline triggers `-P3D`, `-P1D` in `api/app/compliance.py::_event_lines` | none |
+| SDL exemption (R500k) | per-request flag `sdl_exempt` in `api/app/engine.py::calculate_sdl`; web flag `Tenant.isSdlExempt` (`web/src/types/index.ts`) | neither R500k threshold copy is read (F2 gotcha) |
+| Record-retention period (5 years) | inline twice in `web/src/utils/security.ts::checkRetentionCompliance` (`setFullYear(... + 5)`, `yearsRetained <= 5`) | `web/src/utils/security.test.ts` "checkRetentionCompliance: verifies 5-year SARS statutory retention rules" |
+| Missing-bank-details fallback | `web/src/utils/bankExport.ts::buildBankBatchRows` (F9 gotcha) | `web/src/components/EmployeesView.tsx`, seed in `web/src/utils/storage.ts` |
 | DB tables/columns | `api/app/models.py` | new revision in `api/alembic/versions/` (hand-written, see `001_initial_tables.py`) |
 | API base URL used by web | env `VITE_API_URL`, default in `web/src/utils/api.ts::API_URL` | none |
 | Tabs / nav | `web/src/components/Navbar.tsx::TABS` | switch in `web/src/App.tsx::App` |
 | Role permissions (run payroll: owner, admin, payroll_officer; not auditor, employee) | `web/src/utils/security.ts::PERMISSIONS_MATRIX` | `web/src/utils/security.test.ts` |
 | Bank EFT file layouts | `web/src/utils/bankExport.ts::generateBankBatchFile` | `web/src/utils/bankExport.test.ts`, format list in `web/src/components/BankBatchExportModal.tsx` |
-| Minimum wage / COIDA ceiling and rate | `web/src/utils/sarsReports.ts::auditBceaCompliance` (`NMW_HOURLY_RATE`), `web/src/utils/sarsReports.ts::generateCoidaReturn` (`ANNUAL_COIDA_CEILING`, `assessmentRatePercent`) | none (no tests) |
+| Minimum wage / COIDA ceiling and rate | `web/src/utils/sarsReports.ts::auditBceaCompliance` (`NMW_HOURLY_RATE` 27.58), `web/src/utils/sarsReports.ts::generateCoidaReturn` (`ANNUAL_COIDA_CEILING` 568959, `assessmentRatePercent` 1.35) | 195 monthly hours also inline in `web/src/utils/sarsReports.ts::generateUi19Submission`; no tests |
 | Demo company/employees | `web/src/utils/storage.ts::INITIAL_TENANTS`, `web/src/utils/storage.ts::INITIAL_EMPLOYEES` | `web/src/utils/taxEngine.test.ts` (checks seeded IDs); clear browser localStorage to reseed |
 
 ## F1 PAYE/UIF/SDL engine (API)
 does: monthly gross -> annualise x12 -> bracket tax -> minus age rebates (zero if at/below age threshold) -> /12; UIF on gross capped at ceiling; SDL flat rate unless exempt; returns full breakdown dict.
 entry: `api/app/engine.py::calculate_payroll`
-consts: all rates from `api/app/engine.py::TAX_TABLE`; ages 65/75 inline in `calculate_rebates`/`get_tax_threshold`; input range inline in `calculate_payroll`.
+consts: all rates from `api/app/engine.py::TAX_TABLE`; ages 65/75 inline in `calculate_rebates`/`get_tax_threshold`; age 16-100 and gross >= 0 inline in `calculate_payroll`; `total_employer_cost` = gross + uif_employer + sdl (no ETI term).
 files: `api/app/engine.py` (`round_cents`, `calculate_annual_tax_before_rebates`, `calculate_annual_paye`, `calculate_uif`, `calculate_sdl`, `calculate_eti`)
 flow: `api/app/main.py::calculate_employee_payroll` -> `calculate_payroll` -> `calculate_annual_paye` -> `calculate_annual_tax_before_rebates` + `calculate_rebates`; `calculate_uif`; `calculate_sdl` -> dict -> `PayrollCalculationResponse`
 tests: `api/tests/test_engine.py` (bracket +-R1 boundaries, anchors, UIF cap, SDL, rebates), `api/tests/test_api.py`
@@ -64,9 +67,10 @@ gotchas: `taxable_income_annual` = annual gross (no pension/medical-aid deductio
 
 ## F2 SARS tax tables as data
 does: brackets (`threshold_from`/`threshold_to`/`base_tax`/`rate`, last `threshold_to` null), `rebates`, `tax_thresholds`, `uif`, `sdl` as decimal strings.
+consts: 7 brackets, upper edges 245100/383100/530200/695800/887000/1878600/null, rates 0.18/0.26/0.31/0.36/0.39/0.41/0.45, base_tax 0/44118/79998/125599/185215/259783/666339; `rebates` primary 17820, secondary 9765 (65+), tertiary 3249 (75+); `tax_thresholds` under_65 99000, age_65_to_74 153250, age_75_and_over 171300; `uif` employee_rate/employer_rate 0.01, monthly_ceiling 17712.00, max_monthly_deduction 177.12; `sdl.rate` "0.01", `sdl.annual_exemption_threshold` "500000.00". Tax year 2026/2027, 2026-03-01..2027-02-28.
 entry: `api/app/engine.py::load_tax_table` (default path hardcoded to `2026_27.json`)
 files: `api/app/tax_tables/2026_27.json`
-gotchas: `TAX_TABLE` is read once at import; restart the server after edits. `uif.max_monthly_deduction` and `sdl.annual_exemption_threshold` are in the JSON but the engine never reads them; SDL exemption is only the request's `sdl_exempt` flag. Keep values as strings (Decimal).
+gotchas: `TAX_TABLE` is read once at import; restart the server after edits. `uif.max_monthly_deduction` and `sdl.annual_exemption_threshold` are in the JSON but the engine never reads them; SDL exemption is only the request's `sdl_exempt` flag (web sends `tenant.isSdlExempt`). Web copy `SARS_2027_CONFIG.sdl` (rate 0.01, `annualPayrollThreshold` 500000) is also never read for the threshold. Keep values as strings (Decimal).
 
 ## F3 SA ID validation (API)
 does: strips spaces, checks 13 digits, decodes YYMMDD (century pivot: yy > current yy -> 1900s), DHA Luhn check digit, age, gender (digits 6-9 >= 5000 = M), citizen (digit 10 == 0).
@@ -85,7 +89,7 @@ gotchas: Decimals serialise as strings; web converts with `Number()`. `/health` 
 ## F5 Compliance calendar
 does: 12 EMP201 deadlines (7th of next month) + EMP501 interim (31 Oct) and annual (31 May next year), each rolled back to the last SA business day; RFC 5545 output with two VALARMs, CRLF, 75-octet folding.
 entry: `api/app/compliance.py::generate_compliance_calendar_ics`
-consts: `api/app/compliance.py::EMP501_INTERIM_DUE_MONTH`, `EMP501_INTERIM_DUE_DAY`, `EMP501_ANNUAL_DUE_MONTH`, `EMP501_ANNUAL_DUE_DAY`, `api/app/compliance.py::ICS_DTSTAMP` (fixed, keeps output deterministic), `api/app/compliance.py::DEFAULT_OVERRIDES_PATH`; fold width inline 75 in `_fold_line`.
+consts: `api/app/compliance.py::EMP501_INTERIM_DUE_MONTH` (10), `EMP501_INTERIM_DUE_DAY` (31), `EMP501_ANNUAL_DUE_MONTH` (5), `EMP501_ANNUAL_DUE_DAY` (31), `api/app/compliance.py::ICS_DTSTAMP` ("20260101T000000Z", keeps output deterministic), EMP201 day inline 7 in `emp201_due_date`, `api/app/compliance.py::DEFAULT_OVERRIDES_PATH`; fold width inline 75 in `_fold_line`.
 files: `api/app/compliance.py` (`load_holiday_overrides`, `get_sa_holidays`, `is_sa_business_day`, `adjust_to_last_business_day`, `emp201_due_date`, `emp501_periods`, `_escape_text`), `api/app/tax_tables/holiday_overrides.json`
 tests: `api/tests/test_compliance.py`
 gotchas: overrides file missing = no overrides, malformed = raises (by design). `emp501_periods` accepts "2026/2027", "2026-27" or "2026". The web SARS tab does not call this endpoint.
@@ -100,7 +104,7 @@ gotchas: imports are `api.app.*`, so run from repo root with `PYTHONPATH=.` (Doc
 ## F7 Web shell, tabs, API health badge
 does: single demo tenant from storage; tab switch dashboard/payroll/employees/sars; payslip modal; navbar pings `/health`.
 entry: `web/src/main.tsx`, `web/src/App.tsx::App`
-consts: `web/src/components/Navbar.tsx::TABS`; ping every inline 15000 ms in `web/src/components/Navbar.tsx::Navbar`.
+consts: `web/src/components/Navbar.tsx::TABS` (dashboard, payroll, employees, sars); ping every inline 15000 ms in `web/src/components/Navbar.tsx::Navbar`.
 files: `web/index.html` (SEO meta + JSON-LD, font links), `web/src/index.css` (Tailwind theme, `.box-tactile` utilities), `web/src/components/Navbar.tsx`, `web/src/components/DashboardView.tsx` (stat cards, quick links via `onNavigateTab`, recent runs), `web/vite.config.ts`, `web/tsconfig.json`, `web/package.json`
 gotchas: `@` alias = `web/`. `DISABLE_HMR=true` turns off HMR and file watching.
 
@@ -111,12 +115,12 @@ consts: `web/src/utils/api.ts::API_URL` (default http://localhost:8000)
 files: `web/src/utils/api.ts` (`postJson`)
 
 ## F9 Payroll run + seal + export
-does: pick period, one API call per active employee (parallel), build draft `PayrollRun` with summed totals; finalize = SHA-256 over totals -> status finalized -> saved; CSV export; bank EFT batch modal.
+does: pick period, one `POST /payroll/calculate` per active employee (`Promise.all`, sends `tenant.isSdlExempt`), build draft `PayrollRun` with summed totals; finalize = SHA-256 over totals -> status finalized -> saved; CSV export; bank EFT batch modal.
 entry: `web/src/components/PayrollRunView.tsx::PayrollRunView` (`handleExecutePayroll`, `handleFinalizeRun`, `handleExportCsv`)
 files: `web/src/components/BankBatchExportModal.tsx` (`handleDownloadBatch`), `web/src/utils/bankExport.ts` (`buildBankBatchRows`, `generateBankBatchFile`, formats `universal_csv`/`fnb_enterprise`/`standard_bank`/`nedbank_capitec`), `web/src/utils/sarsReports.ts::exportPayrollToCsv`, `web/src/utils/sarsReports.ts::downloadFile`
-flow: `handleExecutePayroll` -> `web/src/utils/api.ts::calculatePayrollApi` xN -> draft -> `handleFinalizeRun` -> `web/src/utils/security.ts::generateSha256Checksum` -> `onSaveRun` -> `web/src/utils/storage.ts::LocalTenantStorage` `savePayrollRun`
+flow: `handleExecutePayroll` -> `web/src/utils/api.ts::calculatePayrollApi` xN (`Promise.all`) -> `api/app/main.py::calculate_employee_payroll` -> `api/app/engine.py::calculate_payroll` -> draft -> `handleFinalizeRun` -> `web/src/utils/security.ts::generateSha256Checksum` -> `onSaveRun` -> `web/src/utils/storage.ts::LocalTenantStorage` `savePayrollRun`
 tests: `web/src/utils/bankExport.test.ts`
-gotchas: needs role `canRunPayroll`. Run id is `run-<tenant>-<MMYYYY>`, so re-running a period overwrites it. `finalizedBy` is hardcoded "Current User". Bank files are download-only; nothing is sent to a bank.
+gotchas: needs role `canRunPayroll`. Run id is `run-<tenant>-<MMYYYY>`, so re-running a period overwrites it. `finalizedBy` is hardcoded "Current User". Bank files are download-only; nothing is sent to a bank. No bank details = silent fallback in `buildBankBatchRows`: a hard-coded dummy account number, branch '250655', bankName 'FNB / Standard Bank' go into the file. Same dummy account is the display fallback in `web/src/components/EmployeesView.tsx` (bank column) and the seed employee in `web/src/utils/storage.ts`; the add-employee handler hard-codes branch '250655' for every new employee.
 
 ## F10 Payslip view
 does: printable payslip (`window.print`), masked ID, WhatsApp share link with gross/net text.
@@ -134,20 +138,20 @@ gotchas: import validates IDs client-side with `web/src/utils/taxEngine.ts::vali
 does: sub-tabs EMP201 (PAYE+SDL+2% UIF, ETI offset), EMP501 recon over all runs, IRP5 certs, UI-19 file, COIDA W.As.8 estimate, BCEA wage/age audit, e@syFile CSV.
 entry: `web/src/components/SarsComplianceView.tsx::SarsComplianceView` (`handleDownloadEmp201`, `handleDownloadUi19`, `handleDownloadEasyFile`)
 files: `web/src/utils/sarsReports.ts` (`generateEmp201`, `generateEmp501Reconciliation`, `generateIrp5Certificates`, `generateUi19Submission`, `generateCoidaReturn`, `auditBceaCompliance`, `generateEasyFileCsv`, `generateEtiAuditSchedule` (no caller))
-consts: `NMW_HOURLY_RATE` (local in `auditBceaCompliance`, default 195 monthly hours), `ANNUAL_COIDA_CEILING` and `assessmentRatePercent` (local in `generateCoidaReturn`).
+consts: `NMW_HOURLY_RATE` 27.58 (local in `auditBceaCompliance`, `standardMonthlyHours` default 195; 195 also inline in `generateUi19Submission`), `ANNUAL_COIDA_CEILING` 568959 and `assessmentRatePercent` 1.35 (local in `generateCoidaReturn`).
 status: formats not validated against SARS specs; no tests.
 
 ## F13 Browser storage, seed data, audit log
 does: localStorage (in-memory fallback) per tenant; seeds demo tenant + employees + a finalized March run on first load; every save appends an audit entry.
 entry: `web/src/utils/storage.ts::storage` (singleton of `LocalTenantStorage`)
-consts: `web/src/utils/storage.ts::STORAGE_PREFIX`, `INITIAL_TENANTS`, `INITIAL_EMPLOYEES`, `DEMO_USERS`, `SUBSCRIPTION_PLANS`; seed period inline in `seedInitialPayrollRun`; trial inline 30 days in `getTenantLicense`.
+consts: `web/src/utils/storage.ts::STORAGE_PREFIX`, `INITIAL_TENANTS`, `INITIAL_EMPLOYEES`, `DEMO_USERS`, `SUBSCRIPTION_PLANS`; seed period inline '03/2026' in `seedInitialPayrollRun`; trial inline 30 days in `getTenantLicense`.
 files: `web/src/utils/storage.ts` (`safeStorage`, `getEmployees`, `saveEmployee`, `deleteEmployee`, `getPayrollRuns`, `savePayrollRun`, `addAuditLog`, `exportTenantData`, `transferTenantOwnership`, `updateSubscription`), `web/src/types/index.ts` (all shared types)
-gotchas: seed run uses the client engine `calculatePayroll`, not the API. Seed data is only written when keys are missing. Role defaults to owner; `setCurrentUser`, `updateSubscription`, `exportTenantData`, `transferTenantOwnership`, `getTenantLicense` have no UI caller.
+gotchas: seed run uses the client engine `web/src/utils/taxEngine.ts::calculatePayroll`, not the API, then forces `eti: 0` and adds `etiAmount` back to `totalEmployerCost` to match the API. Seed data is only written when keys are missing. Role defaults to owner; `setCurrentUser`, `updateSubscription`, `exportTenantData`, `transferTenantOwnership`, `getTenantLicense` have no UI caller.
 
 ## F14 RBAC, masking, SHA-256 seal
 does: role -> permission flags; ID/bank masking; SHA-256 via `crypto.subtle` (mock hash fallback); 5-year retention check; tenant-access guard; input sanitiser; audit entry builder.
 entry: `web/src/utils/security.ts::hasPermission`, `web/src/utils/security.ts::generateSha256Checksum`
-consts: `web/src/utils/security.ts::PERMISSIONS_MATRIX`; retention inline 5 years in `checkRetentionCompliance`.
+consts: `web/src/utils/security.ts::PERMISSIONS_MATRIX`; retention 5 years inline twice in `web/src/utils/security.ts::checkRetentionCompliance` (`+ 5` expiry, `<= 5` check).
 files: `web/src/utils/security.ts` (`maskSouthAfricanId`, `maskBankAccount`, `validateTenantAccess`, `sanitizeInput`, `createAuditLog`)
 tests: `web/src/utils/security.test.ts`
 gotchas: all client-side; the API has no auth or tenant checks.
@@ -155,10 +159,10 @@ gotchas: all client-side; the API has no auth or tenant checks.
 ## F15 Client-side tax engine (duplicate)
 does: float version of F1/F3 plus an implemented ETI and `calculateAgeFromDateOfBirth`.
 entry: `web/src/utils/taxEngine.ts::calculatePayroll`
-consts: `web/src/utils/taxEngine.ts::SARS_2027_CONFIG` (brackets, rebates, thresholds, uif, sdl, eti)
+consts: `web/src/utils/taxEngine.ts::SARS_2027_CONFIG` (brackets, rebates, thresholds, uif, sdl = same numbers as F2; `rebateAgeThresholds` 65/75; eti minAge 18, maxAge 29, minSalary 2000, maxSalary 7500, maxIncentive 1500); ETI band split inline 4500 and factor 0.375 in `calculateEti`; age 16-100 inline in `calculatePayroll`.
 files: `web/src/utils/taxEngine.ts`
 tests: `web/src/utils/taxEngine.test.ts`
-gotchas: used only by the seed run, importer ID check and age calc; real runs go through the API. Must match `api/app/tax_tables/2026_27.json` by hand.
+gotchas: used only by the seed run, importer ID check and age calc; real runs go through the API. Must match `api/app/tax_tables/2026_27.json` by hand. `calculatePayroll` subtracts ETI from `totalEmployerCost` (API does not). `calculateEti` comment says 75% below R4500 but code uses 0.375; tests: (4000,23) -> 1500, (5500,24) -> 1000, out of age/salary range -> 0.
 
 ## F16 Map checker
 does: checks every backticked path/symbol here exists and every source file is mapped.
