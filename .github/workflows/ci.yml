@@ -29,6 +29,19 @@ jobs:
         run: |
           ruff check api
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "web/package-lock.json"
+
+      - name: Install Web Dependencies
+        run: npm ci --prefix web
+
+      - name: Strict Types and Lint (scripts/check.sh)
+        run: bash scripts/check.sh
+
       - name: Check for Skipped or XFailed Tests
         run: |
           if grep -rnE "pytest\.mark\.(skip|xfail)|pytest\.skip|importorskip" api/tests; then

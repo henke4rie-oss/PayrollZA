@@ -5,9 +5,10 @@
 <!-- Block keys: does, entry, consts (tunable values), files, flow, tests, status, gotchas. map-ignore only skips coverage; every path here, tests included, is still checked. -->
 
 **What:** South African statutory payroll: a FastAPI service that computes monthly PAYE/UIF/SDL from versioned SARS JSON tables, validates SA IDs and serves an EMP201/EMP501 deadline calendar; plus a React demo client that runs payrolls through the API and keeps all employee/run data in browser localStorage.
-**Stack:** API: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Postgres 16, `holidays` lib, pytest, ruff. Web: React 19, Vite 8, Tailwind 4, TypeScript, lucide-react, `node --test` via tsx.
+**Stack:** API: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Postgres 16, `holidays` lib, pytest, ruff, mypy (strict). Web: React 19, Vite 8, Tailwind 4, TypeScript, lucide-react, `node --test` via tsx, ESLint + typescript-eslint (on TS 6.0; typecheck uses TS 7 via the `typescript-native` alias).
 **Run:** API `cd api && docker compose up --build` (port 8000, runs `alembic upgrade head` first) or `uvicorn api.app.main:app --reload --port 8000` from repo root. Web `cd web && npm install && npm run dev` (port 3000).
-**Test:** API `PYTHONPATH=. pytest -v api/tests` + `ruff check api` (both in CI). Web `cd web && npm test` (`src/utils/*.test.ts`) and `npm run lint` (tsc); not in CI.
+**Test:** API `PYTHONPATH=. pytest -v api/tests` (in CI). Web `cd web && npm test` (`src/utils/*.test.ts`); not in CI.
+**Lint (must pass before every commit, runs in CI):** `bash scripts/check.sh` = ruff + ruff format + strict mypy on `api/` and `scripts/`, then `npm run typecheck` (TS 7 `tsc --noEmit`, strict) + `npm run lint` (ESLint, type-aware) in `web/`. Needs `.venv` with `api/requirements.txt` and `npm ci` in `web/`. See F17.
 **State on disk:** Postgres volume `postgres_data` (schema only; no route writes to it). Browser localStorage keys prefixed `payrollza_` (`web/src/utils/storage.ts::STORAGE_PREFIX`). Env: `DATABASE_URL`, `ENVIRONMENT` (`api/app/config.py::Settings`), `VITE_API_URL`, `DISABLE_HMR`.
 
 ## Index
@@ -29,10 +30,12 @@
 | F14 | RBAC, masking, SHA-256 seal | done (client-side only) | `web/src/utils/security.ts::hasPermission` |
 | F15 | Client-side tax engine (duplicate) | done | `web/src/utils/taxEngine.ts::calculatePayroll` |
 | F16 | Map checker | done | `scripts/check_feature_map.py` |
+| F17 | Strict types + lint gate | done | `scripts/check.sh` |
 
 ## Where to change X
 | To change | Edit | Also touch |
 |---|---|---|
+| Type/lint rules | `pyproject.toml` (ruff + mypy), `web/tsconfig.json`, `web/eslint.config.js` | `scripts/check.sh` (the gate; same file in every repo), `.github/workflows/ci.yml` |
 | Tax brackets, rebates, thresholds, UIF ceiling, SDL rate | `api/app/tax_tables/2026_27.json` | `web/src/utils/taxEngine.ts::SARS_2027_CONFIG` (same numbers), `api/tests/test_engine.py`, `web/src/utils/taxEngine.test.ts` |
 | Add a new tax year | new JSON in `api/app/tax_tables/`, path in `api/app/engine.py::load_tax_table` (hardcodes 2026_27) | `web/src/utils/taxEngine.ts::SARS_2027_CONFIG`, `web/src/utils/sarsReports.ts::generateIrp5Certificates` year arg in `web/src/components/SarsComplianceView.tsx` |
 | Rebate/threshold age cut-offs (65, 75) | inline in `api/app/engine.py::calculate_rebates` and `api/app/engine.py::get_tax_threshold` | `web/src/utils/taxEngine.ts::SARS_2027_CONFIG` (`rebateAgeThresholds`) |
@@ -72,7 +75,8 @@ gotchas: `TAX_TABLE` is read once at import; restart the server after edits. `ui
 does: strips spaces, checks 13 digits, decodes YYMMDD (century pivot: yy > current yy -> 1900s), DHA Luhn check digit, age, gender (digits 6-9 >= 5000 = M), citizen (digit 10 == 0).
 entry: `api/app/engine.py::validate_sa_id`
 tests: `api/tests/test_engine.py::test_sa_id_validation`, `api/tests/test_api.py`
-gotchas: never raises; returns `is_valid` False + `error` string. Same logic duplicated in `web/src/utils/taxEngine.ts::validateSouthAfricanId`.
+consts: `api/app/engine.py::SAST` (UTC+2, used by `api/app/engine.py::today_sast` for age and century pivot)
+gotchas: never raises; returns `is_valid` False + `error` string. "Today" is the SA date, not the server's local date. Same logic duplicated in `web/src/utils/taxEngine.ts::validateSouthAfricanId`.
 
 ## F4 HTTP routes + schemas
 does: `GET /health` (DB ping), `POST /payroll/calculate`, `POST /sa-id/validate`, `GET /compliance/calendar.ics?year=`.
@@ -92,7 +96,7 @@ gotchas: overrides file missing = no overrides, malformed = raises (by design). 
 
 ## F6 Config, DB, models, migrations
 does: settings from env/`.env`; lazy SQLAlchemy engine; ORM tables `tenants`, `employees`, `payroll_runs`, `payslips`, `audit_logs`, each with indexed `tenant_id`.
-entry: `api/app/database.py::get_engine`, `api/app/database.py::get_db`, `api/app/database.py::check_database_health`
+entry: `api/app/database.py::get_engine`, `api/app/database.py::get_session_factory`, `api/app/database.py::get_db`, `api/app/database.py::check_database_health`
 files: `api/app/config.py::Settings`, `api/app/database.py::Base`, `api/app/models.py` (`Tenant`, `Employee`, `PayrollRun`, `Payslip`, `AuditLog`), `api/alembic/env.py`, `api/alembic/versions/001_initial_tables.py`, `api/alembic/script.py.mako`, `api/alembic.ini`, `api/docker-compose.yml`, `api/Dockerfile`, `api/.env.example`, `api/requirements.txt`
 status: schema exists; no route uses `get_db` or the models (web persists in localStorage).
 gotchas: imports are `api.app.*`, so run from repo root with `PYTHONPATH=.` (Dockerfile sets `PYTHONPATH=/app`). `api/alembic/env.py` overrides the URL in `alembic.ini` with `settings.database_url`. Migration is hand-written; keep it in step with `api/app/models.py`.
@@ -164,4 +168,10 @@ gotchas: used only by the seed run, importer ID check and age calc; real runs go
 does: checks every backticked path/symbol here exists and every source file is mapped.
 entry: `scripts/check_feature_map.py` (`python scripts/check_feature_map.py --strict`)
 
-Repo files that are not code: `README.md`, `api/README.md` (endpoint examples), `.github/workflows/ci.yml` (ruff + no-skip grep + pytest; fails on any skip/xfail in `api/tests/`), `.gitattributes` (marks web/ as vendored for language stats only), `.gitignore`, `api/.gitignore`, `web/package-lock.json`, `AGENTS.md`, `CLAUDE.md`.
+## F17 Strict types + lint gate
+does: one script runs every type and lint check; CI and the pre-commit hook run the same script.
+entry: `scripts/check.sh` (`bash scripts/check.sh`, `--fix` lets ruff/eslint fix first)
+files: `pyproject.toml` (ruff + mypy config for `api/` and `scripts/`, run from repo root), `.pre-commit-config.yaml`, `web/tsconfig.json` (`strict`, `noUncheckedIndexedAccess`), `web/eslint.config.js`, `web/src/vite-env.d.ts` (typed `VITE_API_URL`), `web/package.json` (`typecheck`, `lint` scripts)
+gotchas: mypy runs from the repo root because code imports `api.app.*`. typescript-eslint does not support TS 7 yet, so `typescript` is pinned to 6.0 for ESLint and `typecheck` runs TS 7 from `node_modules/typescript-native`. `scripts/check.sh` is copied from the playbook: change it there, not here.
+
+Repo files that are not code: `README.md`, `api/README.md` (endpoint examples), `.github/workflows/ci.yml` (ruff + `scripts/check.sh` + no-skip grep + pytest; fails on any skip/xfail in `api/tests/`), `.gitattributes` (marks web/ as vendored for language stats only), `.gitignore`, `api/.gitignore`, `web/package-lock.json`, `AGENTS.md`, `CLAUDE.md`.
