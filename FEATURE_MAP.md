@@ -47,7 +47,7 @@
 | DB tables/columns | `api/app/models.py` | new revision in `api/alembic/versions/` (hand-written, see `001_initial_tables.py`) |
 | API base URL used by web | env `VITE_API_URL`, default in `web/src/utils/api.ts::API_URL` | none |
 | Tabs / nav | `web/src/components/Navbar.tsx::TABS` | switch in `web/src/App.tsx::App` |
-| Role permissions | `web/src/utils/security.ts::PERMISSIONS_MATRIX` | `web/src/utils/security.test.ts` |
+| Role permissions (run payroll: owner, admin, payroll_officer; not auditor, employee) | `web/src/utils/security.ts::PERMISSIONS_MATRIX` | `web/src/utils/security.test.ts` |
 | Bank EFT file layouts | `web/src/utils/bankExport.ts::generateBankBatchFile` | `web/src/utils/bankExport.test.ts`, format list in `web/src/components/BankBatchExportModal.tsx` |
 | Minimum wage / COIDA ceiling and rate | `web/src/utils/sarsReports.ts::auditBceaCompliance` (`NMW_HOURLY_RATE`), `web/src/utils/sarsReports.ts::generateCoidaReturn` (`ANNUAL_COIDA_CEILING`, `assessmentRatePercent`) | none (no tests) |
 | Demo company/employees | `web/src/utils/storage.ts::INITIAL_TENANTS`, `web/src/utils/storage.ts::INITIAL_EMPLOYEES` | `web/src/utils/taxEngine.test.ts` (checks seeded IDs); clear browser localStorage to reseed |
