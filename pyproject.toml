@@ -1,0 +1,37 @@
+# Strict types and lint for PayrollZA's Python API (api/) and repo scripts.
+# scripts/check.sh runs all of it; CI runs check.sh. Run from the repo root
+# because the code imports itself as `api.app.*` (PYTHONPATH=.).
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["web"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "PIE", "RUF", "DTZ", "S", "PT"]
+
+[tool.ruff.lint.per-file-ignores]
+"api/tests/**" = ["S101", "S105", "S106", "S108", "S311"]
+# Dev tool copied from the playbook: it shells out to `git` on PATH on purpose.
+"scripts/check_feature_map.py" = ["S607"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["api/app", "api/tests", "api/alembic", "scripts"]
+mypy_path = "."
+explicit_package_bases = true
+exclude = ["^\\.venv/", "^build/", "^dist/", "^web/"]
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[[tool.mypy.overrides]]
+module = ["api.tests.*", "conftest"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false

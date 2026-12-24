@@ -15,7 +15,7 @@ from sqlalchemy.orm import relationship
 from api.app.database import Base
 
 
-def get_utc_now():
+def get_utc_now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
@@ -51,7 +51,9 @@ class Employee(Base):
     __tablename__ = "employees"
 
     id = Column(String(64), primary_key=True, index=True)
-    tenant_id = Column(String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    tenant_id = Column(
+        String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     employee_number = Column(String(64), nullable=False, index=True)
     full_name = Column(String(255), nullable=False)
     id_number = Column(String(32), nullable=False, index=True)
@@ -80,7 +82,9 @@ class PayrollRun(Base):
     __tablename__ = "payroll_runs"
 
     id = Column(String(64), primary_key=True, index=True)
-    tenant_id = Column(String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    tenant_id = Column(
+        String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     period = Column(String(16), nullable=False, index=True)
     company_name = Column(String(255), nullable=False)
     created_at = Column(DateTime, nullable=False, default=get_utc_now)
@@ -108,8 +112,12 @@ class Payslip(Base):
     __tablename__ = "payslips"
 
     id = Column(String(64), primary_key=True, index=True)
-    tenant_id = Column(String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
-    payroll_run_id = Column(String(64), ForeignKey("payroll_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    tenant_id = Column(
+        String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    payroll_run_id = Column(
+        String(64), ForeignKey("payroll_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     employee_id = Column(String(64), nullable=False, index=True)
     employee_number = Column(String(64), nullable=False)
     employee_name = Column(String(255), nullable=False)
@@ -134,7 +142,9 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
 
     id = Column(String(64), primary_key=True, index=True)
-    tenant_id = Column(String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    tenant_id = Column(
+        String(64), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     timestamp = Column(DateTime, nullable=False, default=get_utc_now, index=True)
     actor_email = Column(String(255), nullable=False)
     actor_role = Column(String(32), nullable=False)

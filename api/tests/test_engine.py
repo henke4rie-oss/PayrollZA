@@ -14,7 +14,14 @@ from api.app.engine import (
 
 # Test the 5 specific anchor scenarios required by the specification
 @pytest.mark.parametrize(
-    "gross_monthly, age, expected_annual_paye, expected_monthly_paye, expected_uif, expected_net",
+    (
+        "gross_monthly",
+        "age",
+        "expected_annual_paye",
+        "expected_monthly_paye",
+        "expected_uif",
+        "expected_net",
+    ),
     [
         # Anchor 1: gross 10,000, age 30
         # Working: annual = 120,000. Bracket 1: 120,000 * 0.18 = 21,600.
@@ -108,7 +115,7 @@ def test_payroll_checked_anchors(
 
 # Test annual PAYE calculations at every bracket boundary (+- R1) for age 30
 @pytest.mark.parametrize(
-    "annual_taxable_income, expected_annual_paye",
+    ("annual_taxable_income", "expected_annual_paye"),
     [
         # Bracket 1 edge: R245,099 (Bracket 1: 245,099 * 0.18 = 44,117.82 - 17,820 = 26,297.82)
         (Decimal("245099.00"), Decimal("26297.82")),
@@ -142,7 +149,8 @@ def test_payroll_checked_anchors(
         (Decimal("887001.00"), Decimal("241963.41")),
         # Bracket 6 edge: R1,878,599 (259,783 + 991,599 * 0.41 = 666,338.59 - 17,820 = 648,518.59)
         (Decimal("1878599.00"), Decimal("648518.59")),
-        # Bracket 6 boundary: R1,878,600 (259,783 + 991,600 * 0.41 = 666,339.00 - 17,820 = 648,519.00)
+        # Bracket 6 boundary: R1,878,600
+        # (259,783 + 991,600 * 0.41 = 666,339.00 - 17,820 = 648,519.00)
         (Decimal("1878600.00"), Decimal("648519.00")),
         # Bracket 7 edge: R1,878,601 (666,339 + 1 * 0.45 = 666,339.45 - 17,820 = 648,519.45)
         (Decimal("1878601.00"), Decimal("648519.45")),
@@ -155,7 +163,7 @@ def test_bracket_boundaries(annual_taxable_income, expected_annual_paye):
 
 # Test statutory tax thresholds and edge cases (+- R1) for each age tier
 @pytest.mark.parametrize(
-    "annual_income, age, expected_paye, expected_is_below_threshold",
+    ("annual_income", "age", "expected_paye", "expected_is_below_threshold"),
     [
         # Under 65: threshold R99,000
         # R98,999 is below threshold -> 0 tax
@@ -188,7 +196,7 @@ def test_tax_thresholds_and_edges(annual_income, age, expected_paye, expected_is
 
 # Test age rebate tiers: primary, secondary, tertiary
 @pytest.mark.parametrize(
-    "age, expected_primary, expected_secondary, expected_tertiary, expected_total",
+    ("age", "expected_primary", "expected_secondary", "expected_tertiary", "expected_total"),
     [
         (25, Decimal("17820.00"), Decimal("0.00"), Decimal("0.00"), Decimal("17820.00")),
         (64, Decimal("17820.00"), Decimal("0.00"), Decimal("0.00"), Decimal("17820.00")),
@@ -198,7 +206,9 @@ def test_tax_thresholds_and_edges(annual_income, age, expected_paye, expected_is
         (85, Decimal("17820.00"), Decimal("9765.00"), Decimal("3249.00"), Decimal("30834.00")),
     ],
 )
-def test_rebates_by_age(age, expected_primary, expected_secondary, expected_tertiary, expected_total):
+def test_rebates_by_age(
+    age, expected_primary, expected_secondary, expected_tertiary, expected_total
+):
     primary, secondary, tertiary, total = calculate_rebates(age)
     assert primary == expected_primary
     assert secondary == expected_secondary
@@ -208,7 +218,7 @@ def test_rebates_by_age(age, expected_primary, expected_secondary, expected_tert
 
 # Test UIF monthly ceiling (R17,712 -> R177.12 max)
 @pytest.mark.parametrize(
-    "gross_monthly, expected_employee_uif, expected_employer_uif",
+    ("gross_monthly", "expected_employee_uif", "expected_employer_uif"),
     [
         (Decimal("5000.00"), Decimal("50.00"), Decimal("50.00")),
         (Decimal("17711.00"), Decimal("177.11"), Decimal("177.11")),
@@ -225,7 +235,7 @@ def test_uif_ceiling(gross_monthly, expected_employee_uif, expected_employer_uif
 
 # Test Skills Development Levy (SDL) calculation and employer exemption
 @pytest.mark.parametrize(
-    "gross_monthly, sdl_exempt, expected_sdl",
+    ("gross_monthly", "sdl_exempt", "expected_sdl"),
     [
         (Decimal("20000.00"), False, Decimal("200.00")),
         (Decimal("20000.00"), True, Decimal("0.00")),
@@ -247,7 +257,7 @@ def test_zero_salary():
 
 # Test input validation errors for negative salary and invalid age
 @pytest.mark.parametrize(
-    "gross, age, expected_message",
+    ("gross", "age", "expected_message"),
     [
         (Decimal("-100.00"), 30, "Gross monthly salary cannot be negative"),
         (Decimal("10000.00"), 15, "Age must be between 16 and 100"),
@@ -255,14 +265,20 @@ def test_zero_salary():
     ],
 )
 def test_payroll_input_validation_errors(gross, age, expected_message):
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(ValueError, match=expected_message) as excinfo:
         calculate_payroll(gross, age)
     assert str(excinfo.value) == expected_message
 
 
 # Test South African ID number validation
 @pytest.mark.parametrize(
-    "id_number, expected_valid, expected_gender, expected_citizen, expected_error_substring",
+    (
+        "id_number",
+        "expected_valid",
+        "expected_gender",
+        "expected_citizen",
+        "expected_error_substring",
+    ),
     [
         # Valid ID 1: Born 01 Jan 1980, Male (5009 >= 5000), Citizen ('0'), Checksum 7
         ("8001015009087", True, "M", True, None),

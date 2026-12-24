@@ -8,7 +8,8 @@ from typing import Any
 
 import holidays
 
-# TODO(verify): confirm with SARS - nominal EMP501 deadlines (SARS may announce season-specific dates)
+# TODO(verify): confirm with SARS - nominal EMP501 deadlines
+# (SARS may announce season-specific dates)
 EMP501_INTERIM_DUE_MONTH = 10
 EMP501_INTERIM_DUE_DAY = 31
 EMP501_ANNUAL_DUE_MONTH = 5
@@ -17,8 +18,19 @@ EMP501_ANNUAL_DUE_DAY = 31
 DEFAULT_OVERRIDES_PATH = Path(__file__).resolve().parent / "tax_tables" / "holiday_overrides.json"
 ICS_DTSTAMP = "20260101T000000Z"
 MONTH_NAMES = [
-    "", "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ]
 
 
@@ -81,7 +93,10 @@ def emp201_due_date(year: int, month: int, overrides_path: Path | None = None) -
 
 
 def emp501_periods(tax_year: str, overrides_path: Path | None = None) -> dict[str, dict[str, Any]]:
-    """EMP501 interim (Mar-Aug) and annual (Mar-Feb) periods with weekend/holiday-adjusted due dates."""
+    """EMP501 interim (Mar-Aug) and annual (Mar-Feb) periods.
+
+    Due dates are adjusted for weekends and public holidays.
+    """
     cleaned = str(tax_year).strip()
     if "/" in cleaned:
         parts = cleaned.split("/")
@@ -90,7 +105,9 @@ def emp501_periods(tax_year: str, overrides_path: Path | None = None) -> dict[st
     elif cleaned.isdigit():
         parts = [cleaned, str(int(cleaned) + 1)]
     else:
-        raise ValueError(f"Invalid tax year format: {tax_year}. Expected YYYY/YYYY (e.g., 2026/2027).")
+        raise ValueError(
+            f"Invalid tax year format: {tax_year}. Expected YYYY/YYYY (e.g., 2026/2027)."
+        )
     try:
         start_year, end_year = int(parts[0]), int(parts[1])
     except (IndexError, ValueError) as err:
@@ -125,15 +142,17 @@ def emp501_periods(tax_year: str, overrides_path: Path | None = None) -> dict[st
 
 # --- iCalendar (RFC 5545) helpers -------------------------------------------------
 
+
 def _escape_text(value: str) -> str:
     """Escape a TEXT value (backslash, semicolon, comma, newline)."""
-    return (
-        value.replace("\\", "\\\\").replace(";", r"\;").replace(",", "\\,").replace("\n", "\\n")
-    )
+    return value.replace("\\", "\\\\").replace(";", r"\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _fold_line(line: str) -> list[str]:
-    """Fold a content line so no physical line exceeds 75 octets (continuations start with a space)."""
+    """Fold a content line so no physical line exceeds 75 octets.
+
+    Continuation lines start with a space.
+    """
     out: list[str] = []
     current = ""
     for ch in line:
@@ -171,8 +190,11 @@ def _event_lines(uid: str, summary: str, description: str, due: date) -> list[st
 
 
 def generate_compliance_calendar_ics(year: int, overrides_path: Path | None = None) -> str:
-    """RFC 5545 feed: 12 monthly EMP201 deadlines for the payroll year plus the EMP501
-    interim/annual deadlines for the tax year starting in `year`. Reminders 3 days and 1 day before."""
+    """RFC 5545 feed of SARS deadlines.
+
+    12 monthly EMP201 deadlines for the payroll year plus the EMP501 interim/annual
+    deadlines for the tax year starting in `year`. Reminders 3 days and 1 day before.
+    """
     lines: list[str] = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -190,8 +212,9 @@ def generate_compliance_calendar_ics(year: int, overrides_path: Path | None = No
             uid=f"emp201-{year}-{m:02d}@4mula.co.za",
             summary=f"SARS EMP201 Due: {MONTH_NAMES[m]} {year} Payroll",
             description=(
-                f"Statutory SARS EMP201 monthly declaration and payment deadline for {MONTH_NAMES[m]} "
-                f"{year} payroll (PAYE, UIF, SDL). Final due date: {due.isoformat()}."
+                "Statutory SARS EMP201 monthly declaration and payment deadline for "
+                f"{MONTH_NAMES[m]} {year} payroll (PAYE, UIF, SDL). "
+                f"Final due date: {due.isoformat()}."
             ),
             due=due,
         )
@@ -201,8 +224,8 @@ def generate_compliance_calendar_ics(year: int, overrides_path: Path | None = No
             uid=f"emp501-{year}-{year + 1}-{key}@4mula.co.za",
             summary=f"SARS EMP501 {p['period_type'].capitalize()} Reconciliation Due ({tax_year})",
             description=(
-                f"Statutory SARS EMP501 {p['period_name']} employer declaration and tax certificates "
-                f"submission deadline. Final due date: {p['due_date'].isoformat()}."
+                f"Statutory SARS EMP501 {p['period_name']} employer declaration and tax "
+                f"certificates submission deadline. Final due date: {p['due_date'].isoformat()}."
             ),
             due=p["due_date"],
         )

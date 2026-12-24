@@ -1,19 +1,24 @@
-from sqlalchemy import create_engine, text
+from collections.abc import Iterator
+
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from api.app.config import settings
 
+
 # Base class for SQLAlchemy ORM models
-Base = declarative_base()
+class Base(DeclarativeBase):
+    pass
+
 
 # Configure SQLAlchemy engine
 # Set pool_pre_ping=True to verify connections before handing them out
-engine = None
-SessionLocal = None
+engine: Engine | None = None
+SessionLocal: sessionmaker[Session] | None = None
 
 
-def get_engine():
+def get_engine() -> Engine:
     global engine, SessionLocal
     if engine is None:
         engine = create_engine(
@@ -25,10 +30,16 @@ def get_engine():
     return engine
 
 
-# Dependency for database sessions in FastAPI routes
-def get_db():
+def get_session_factory() -> sessionmaker[Session]:
     get_engine()
-    db = SessionLocal()
+    if SessionLocal is None:  # get_engine() always sets it; this narrows the type.
+        raise RuntimeError("Database session factory was not initialised")
+    return SessionLocal
+
+
+# Dependency for database sessions in FastAPI routes
+def get_db() -> Iterator[Session]:
+    db = get_session_factory()()
     try:
         yield db
     finally:

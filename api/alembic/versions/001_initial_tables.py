@@ -1,10 +1,11 @@
 """initial tables
 
 Revision ID: 001_initial_tables
-Revises: 
+Revises:
 Create Date: 2026-03-01 00:00:00.000000
 
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -44,7 +45,12 @@ def upgrade() -> None:
     op.create_table(
         "employees",
         sa.Column("id", sa.String(64), primary_key=True),
-        sa.Column("tenant_id", sa.String(64), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id",
+            sa.String(64),
+            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("employee_number", sa.String(64), nullable=False),
         sa.Column("full_name", sa.String(255), nullable=False),
         sa.Column("id_number", sa.String(32), nullable=False),
@@ -62,7 +68,9 @@ def upgrade() -> None:
         sa.Column("bank_account_number", sa.String(64), nullable=True),
         sa.Column("bank_branch_code", sa.String(32), nullable=True),
         sa.Column("medical_aid_members", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("pension_fund_percentage", sa.Numeric(5, 2), nullable=False, server_default="0.00"),
+        sa.Column(
+            "pension_fund_percentage", sa.Numeric(5, 2), nullable=False, server_default="0.00"
+        ),
     )
     op.create_index("ix_employees_id", "employees", ["id"])
     op.create_index("ix_employees_tenant_id", "employees", ["tenant_id"])
@@ -73,7 +81,12 @@ def upgrade() -> None:
     op.create_table(
         "payroll_runs",
         sa.Column("id", sa.String(64), primary_key=True),
-        sa.Column("tenant_id", sa.String(64), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id",
+            sa.String(64),
+            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("period", sa.String(16), nullable=False),
         sa.Column("company_name", sa.String(255), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
@@ -99,8 +112,18 @@ def upgrade() -> None:
     op.create_table(
         "payslips",
         sa.Column("id", sa.String(64), primary_key=True),
-        sa.Column("tenant_id", sa.String(64), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("payroll_run_id", sa.String(64), sa.ForeignKey("payroll_runs.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id",
+            sa.String(64),
+            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "payroll_run_id",
+            sa.String(64),
+            sa.ForeignKey("payroll_runs.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("employee_id", sa.String(64), nullable=False),
         sa.Column("employee_number", sa.String(64), nullable=False),
         sa.Column("employee_name", sa.String(255), nullable=False),
@@ -125,7 +148,12 @@ def upgrade() -> None:
     op.create_table(
         "audit_logs",
         sa.Column("id", sa.String(64), primary_key=True),
-        sa.Column("tenant_id", sa.String(64), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id",
+            sa.String(64),
+            sa.ForeignKey("tenants.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("timestamp", sa.DateTime(), nullable=False, server_default=sa.func.now()),
         sa.Column("actor_email", sa.String(255), nullable=False),
         sa.Column("actor_role", sa.String(32), nullable=False),

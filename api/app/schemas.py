@@ -5,9 +5,13 @@ from pydantic import BaseModel, Field
 
 # Request schema for single employee payroll calculation
 class PayrollCalculationRequest(BaseModel):
-    gross_monthly: Decimal = Field(..., description="Gross monthly remuneration in South African Rands")
+    gross_monthly: Decimal = Field(
+        ..., description="Gross monthly remuneration in South African Rands"
+    )
     age: int = Field(..., description="Employee age in years")
-    sdl_exempt: bool = Field(False, description="Whether the employer is exempt from Skills Development Levy")
+    sdl_exempt: bool = Field(
+        False, description="Whether the employer is exempt from Skills Development Levy"
+    )
 
 
 # Response schema for payroll calculation breakdown

@@ -52,12 +52,7 @@ def refs(text: str) -> set[str]:
     found = set()
     for span in TICKS.findall(text):
         span = span.strip()
-        if (
-            " " in span
-            or "*" in span
-            or "://" in span
-            or span.startswith(("-", "~", "$"))
-        ):
+        if " " in span or "*" in span or "://" in span or span.startswith(("-", "~", "$")):
             continue
         if re.match(r"^[A-Z][A-Z0-9_]+/", span):
             continue
@@ -90,9 +85,7 @@ def main(argv: list[str]) -> int:
         is_dir = path.endswith("/")
         exists = target.is_dir() if is_dir else (path in fileset or target.is_file())
         if not exists:
-            if "/" not in path and any(
-                f.endswith("/" + path) or f == path for f in files
-            ):
+            if "/" not in path and any(f.endswith("/" + path) or f == path for f in files):
                 paths.add(path)
                 continue
             if "/" not in path:

@@ -17,7 +17,7 @@ client = TestClient(app)
 
 # 1. Exact anchors from specification
 @pytest.mark.parametrize(
-    "year, month, expected_due_date, working_note",
+    ("year", "month", "expected_due_date", "working_note"),
     [
         # October 2026 payroll: 7th Nov 2026 is a Saturday, so due Friday 6 Nov 2026
         (2026, 10, date(2026, 11, 6), "7 Nov 2026 is Saturday -> rolled back to Fri 6 Nov 2026"),
@@ -37,10 +37,10 @@ def test_emp201_due_date_anchors(year: int, month: int, expected_due_date: date,
 
 
 def test_emp201_invalid_month_raises_value_error():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Month must be between 1 and 12"):
         emp201_due_date(2026, 0)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Month must be between 1 and 12"):
         emp201_due_date(2026, 13)
 
 
@@ -89,7 +89,7 @@ def test_emp501_periods_schedule():
 
 
 def test_emp501_periods_invalid_tax_year():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid tax year format"):
         emp501_periods("invalid-tax-year")
 
 
@@ -194,10 +194,10 @@ def test_real_public_holidays_are_not_business_days():
 def test_malformed_override_file_fails_loudly(tmp_path):
     bad_json = tmp_path / "bad.json"
     bad_json.write_text("{not json", encoding="utf-8")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="is not valid JSON"):
         emp201_due_date(2026, 11, overrides_path=bad_json)
 
     bad_date = tmp_path / "bad_date.json"
     bad_date.write_text('{"added": {"2026-13-45": "typo"}, "removed": []}', encoding="utf-8")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid date"):
         emp201_due_date(2026, 11, overrides_path=bad_date)
