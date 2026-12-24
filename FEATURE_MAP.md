@@ -60,7 +60,7 @@ files: `api/app/engine.py` (`round_cents`, `calculate_annual_tax_before_rebates`
 flow: `api/app/main.py::calculate_employee_payroll` -> `calculate_payroll` -> `calculate_annual_paye` -> `calculate_annual_tax_before_rebates` + `calculate_rebates`; `calculate_uif`; `calculate_sdl` -> dict -> `PayrollCalculationResponse`
 tests: `api/tests/test_engine.py` (bracket +-R1 boundaries, anchors, UIF cap, SDL, rebates), `api/tests/test_api.py`
 status: done; ETI is a stub returning 0.
-gotchas: `taxable_income_annual` = annual gross (no pension/medical-aid deductions even though `api/app/models.py::Employee` has those columns). Net pay = gross - PAYE - UIF employee only. Below-threshold returns marginal rate still. `ValueError` -> HTTP 400.
+gotchas: `taxable_income_annual` = annual gross (no pension/medical-aid deductions even though `api/app/models.py::Employee` has those columns). Net pay = gross - PAYE - UIF employee only. Below-threshold returns marginal rate still. `ValueError` -> HTTP 400. `ruff check api` flags DTZ011 (`date.today()`) at line 186 of `api/app/engine.py` on main, so CI lint may already fail; unfixed.
 
 ## F2 SARS tax tables as data
 does: brackets (`threshold_from`/`threshold_to`/`base_tax`/`rate`, last `threshold_to` null), `rebates`, `tax_thresholds`, `uif`, `sdl` as decimal strings.
