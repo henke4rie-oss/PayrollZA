@@ -125,6 +125,7 @@ test('buildBankBatchRows: correctly builds batch rows from payroll run and emplo
   assert.equal(rows.length, 2);
 
   const row1 = rows[0];
+  assert.ok(row1);
   assert.equal(row1.employeeCode, 'EMP001');
   assert.equal(row1.fullName, 'Sipho Ndlovu');
   assert.equal(row1.bankName, 'First National Bank');
@@ -134,6 +135,7 @@ test('buildBankBatchRows: correctly builds batch rows from payroll run and emplo
   assert.equal(row1.paymentReference, 'SALARY-202602-EMP001');
 
   const row2 = rows[1];
+  assert.ok(row2);
   assert.equal(row2.employeeCode, 'EMP002');
   assert.equal(row2.fullName, 'Johan van der Merwe');
   assert.equal(row2.bankName, 'Standard Bank');
@@ -151,10 +153,10 @@ test('generateBankBatchFile: Universal Bank CSV output verification', () => {
 
   const lines = result.content.split('\n');
   assert.equal(lines[0], 'Beneficiary Name,Bank Name,Account Number,Branch Code,Amount (ZAR),Own Reference,Beneficiary Reference');
-  assert.ok(lines[1].includes('"Sipho Ndlovu"'));
-  assert.ok(lines[1].includes('29930.38'));
-  assert.ok(lines[2].includes('"Johan van der Merwe"'));
-  assert.ok(lines[2].includes('24581.38'));
+  assert.ok(lines[1]?.includes('"Sipho Ndlovu"'));
+  assert.ok(lines[1]?.includes('29930.38'));
+  assert.ok(lines[2]?.includes('"Johan van der Merwe"'));
+  assert.ok(lines[2]?.includes('24581.38'));
 });
 
 test('generateBankBatchFile: FNB Online Banking Enterprise CSV output verification', () => {
@@ -167,7 +169,7 @@ test('generateBankBatchFile: FNB Online Banking Enterprise CSV output verificati
 
   const lines = result.content.split('\n');
   assert.equal(lines[0], 'Recipient Name,Account Number,Account Type,Branch Code,Amount,Own Reference,Recipient Reference');
-  assert.ok(lines[1].includes('"Sipho Ndlovu","62849102948",1,"250655",29930.38'));
+  assert.ok(lines[1]?.includes('"Sipho Ndlovu","62849102948",1,"250655",29930.38'));
 });
 
 test('generateBankBatchFile: Standard Bank Business Online CSV output verification', () => {
@@ -180,5 +182,5 @@ test('generateBankBatchFile: Standard Bank Business Online CSV output verificati
 
   const lines = result.content.split('\n');
   assert.equal(lines[0], 'Beneficiary Name,Branch Code,Account Number,Amount,Statement Reference');
-  assert.ok(lines[1].includes('"Sipho Ndlovu","250655","62849102948",29930.38'));
+  assert.ok(lines[1]?.includes('"Sipho Ndlovu","250655","62849102948",29930.38'));
 });

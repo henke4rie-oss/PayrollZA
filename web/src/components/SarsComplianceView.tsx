@@ -24,23 +24,12 @@ Features:
 
 import React, { useState } from 'react';
 import {
-  FileText,
   Download,
   Printer,
   ShieldCheck,
   AlertTriangle,
   CheckCircle2,
-  Calendar,
-  Building,
-  UserCheck,
   Scale,
-  Sparkles,
-  Copy,
-  Check,
-  Briefcase,
-  Layers,
-  HeartHandshake,
-  DollarSign,
 } from 'lucide-react';
 import { Employee, PayrollRun, Tenant } from '../types';
 import {
@@ -68,7 +57,7 @@ export const SarsComplianceView: React.FC<SarsComplianceViewProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<
     'emp201' | 'emp501' | 'irp5' | 'ui19' | 'coida' | 'bcea'
   >('emp201');
-  const [selectedRunId, setSelectedRunId] = useState<string>(payrollRuns[0]?.id || '');
+  const [selectedRunId] = useState<string>(payrollRuns[0]?.id || '');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const selectedRun = payrollRuns.find((r) => r.id === selectedRunId) || payrollRuns[0];
@@ -91,7 +80,7 @@ export const SarsComplianceView: React.FC<SarsComplianceViewProps> = ({
   const ageViolations = bceaAudit.filter((b) => !b.isAgeCompliant);
 
   const handleCopyValue = (code: string, value: string) => {
-    navigator.clipboard.writeText(value);
+    void navigator.clipboard.writeText(value);
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 1800);
   };

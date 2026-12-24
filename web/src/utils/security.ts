@@ -165,7 +165,7 @@ export function checkRetentionCompliance(recordDateStr: string): {
   return {
     isRetainedLegally: yearsRetained <= 5,
     yearsRetained,
-    retentionExpiresDate: expiry.toISOString().split('T')[0],
+    retentionExpiresDate: expiry.toISOString().slice(0, 10),
   };
 }
 

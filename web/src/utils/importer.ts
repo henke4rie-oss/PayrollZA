@@ -94,6 +94,7 @@ export function detectHeaderRow(rows: string[][]): boolean {
   ];
 
   const firstRow = rows[0];
+  if (!firstRow) return false;
   let matches = 0;
   for (const cell of firstRow) {
     const lower = cell.toLowerCase();
@@ -154,8 +155,9 @@ export function detectColumns(dataRows: string[][]): ColumnDetection[] {
   for (let colIdx = 0; colIdx < maxCols; colIdx++) {
     const values: string[] = [];
     for (const row of dataRows) {
-      if (colIdx < row.length && row[colIdx]) {
-        values.push(row[colIdx].trim());
+      const cell = row[colIdx];
+      if (cell) {
+        values.push(cell.trim());
       }
     }
 
@@ -208,9 +210,10 @@ export function detectColumns(dataRows: string[][]): ColumnDetection[] {
 
   // # If multiple NAME columns detected, mark the second one as SURNAME
   const nameCols = columns.filter((c) => c.detectedType === 'name');
-  if (nameCols.length >= 2) {
-    nameCols[1].detectedType = 'surname';
-    nameCols[1].assignedType = 'surname';
+  const secondNameCol = nameCols[1];
+  if (secondNameCol) {
+    secondNameCol.detectedType = 'surname';
+    secondNameCol.assignedType = 'surname';
   }
 
   return columns;
@@ -242,7 +245,7 @@ export function buildEmployeesFromRows(
     const errors: string[] = [];
     const warnings: string[] = [];
     let fullName = '';
-    let employeeNumber = '';
+    let employeeNumber: string;
     let idNumber = '';
     let age = 0;
     let grossSalary = 0;

@@ -80,7 +80,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
   },
 ];
 
-export const DEMO_USERS: User[] = [
+export const DEMO_USERS: [User, ...User[]] = [
   {
     id: 'user-henke',
     name: 'Henke (Founder / Owner)',
@@ -221,6 +221,11 @@ const STORAGE_PREFIX = 'payrollza_';
 
 const inMemoryStore = new Map<string, string>();
 
+// localStorage only holds JSON this file wrote itself, so the parsed shape is trusted here.
+function parseStored<T>(raw: string): T {
+  return JSON.parse(raw) as T;
+}
+
 const safeStorage = {
   getItem: (key: string): string | null => {
     try {
@@ -292,7 +297,7 @@ export class LocalTenantStorage {
 
     const runsKey = `${STORAGE_PREFIX}runs_${this.activeTenantId}`;
     if (!safeStorage.getItem(runsKey)) {
-      this.seedInitialPayrollRun(this.activeTenantId);
+      void this.seedInitialPayrollRun(this.activeTenantId);
     }
   }
 
@@ -410,7 +415,7 @@ export class LocalTenantStorage {
 
   public getTenants(): Tenant[] {
     const raw = safeStorage.getItem(`${STORAGE_PREFIX}tenants`);
-    return raw ? JSON.parse(raw) : INITIAL_TENANTS;
+    return raw ? parseStored<Tenant[]>(raw) : INITIAL_TENANTS;
   }
 
   public getTenant(id: string): Tenant | undefined {
@@ -450,7 +455,7 @@ export class LocalTenantStorage {
 
   public getEmployees(tenantId: string): Employee[] {
     const raw = safeStorage.getItem(`${STORAGE_PREFIX}employees`);
-    const all: Employee[] = raw ? JSON.parse(raw) : INITIAL_EMPLOYEES;
+    const all: Employee[] = raw ? parseStored<Employee[]>(raw) : INITIAL_EMPLOYEES;
     return all
       .filter((e) => e.tenantId === tenantId)
       .map((e) => ({
@@ -461,7 +466,7 @@ export class LocalTenantStorage {
 
   public saveEmployee(employee: Employee) {
     const raw = safeStorage.getItem(`${STORAGE_PREFIX}employees`);
-    const all: Employee[] = raw ? JSON.parse(raw) : [...INITIAL_EMPLOYEES];
+    const all: Employee[] = raw ? parseStored<Employee[]>(raw) : [...INITIAL_EMPLOYEES];
     const employeeWithDerivedAge: Employee = {
       ...employee,
       age: calculateAgeFromDateOfBirth(employee.dateOfBirth),
@@ -498,7 +503,7 @@ export class LocalTenantStorage {
 
   public deleteEmployee(tenantId: string, employeeId: string) {
     const raw = safeStorage.getItem(`${STORAGE_PREFIX}employees`);
-    const all: Employee[] = raw ? JSON.parse(raw) : INITIAL_EMPLOYEES;
+    const all: Employee[] = raw ? parseStored<Employee[]>(raw) : INITIAL_EMPLOYEES;
     const filtered = all.filter((e) => !(e.id === employeeId && e.tenantId === tenantId));
     safeStorage.setItem(`${STORAGE_PREFIX}employees`, JSON.stringify(filtered));
 
@@ -518,7 +523,7 @@ export class LocalTenantStorage {
 
   public getPayrollRuns(tenantId: string): PayrollRun[] {
     const raw = safeStorage.getItem(`${STORAGE_PREFIX}runs_${tenantId}`);
-    return raw ? JSON.parse(raw) : [];
+    return raw ? parseStored<PayrollRun[]>(raw) : [];
   }
 
   public savePayrollRun(run: PayrollRun) {
@@ -547,7 +552,7 @@ export class LocalTenantStorage {
 
   public getAuditLogs(tenantId: string): AuditLogEntry[] {
     const raw = safeStorage.getItem(`${STORAGE_PREFIX}audit_${tenantId}`);
-    return raw ? JSON.parse(raw) : [];
+    return raw ? parseStored<AuditLogEntry[]>(raw) : [];
   }
 
   public addAuditLog(entry: AuditLogEntry) {
@@ -611,7 +616,7 @@ export class LocalTenantStorage {
     if (!successorUser) {
       successorUser = {
         id: `user-${Date.now()}`,
-        name: toSuccessorName || toSuccessorEmail.split('@')[0],
+        name: toSuccessorName || (toSuccessorEmail.split('@')[0] ?? toSuccessorEmail),
         email: toSuccessorEmail,
         createdAt: new Date().toISOString(),
       };

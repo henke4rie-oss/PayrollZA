@@ -21,11 +21,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   AlertCircle,
-  Upload,
   Trash2,
-  Edit2,
-  ShieldCheck,
-  Building,
   RefreshCw,
 } from 'lucide-react';
 import { Employee, Tenant, UserRole } from '../types';
@@ -39,6 +35,7 @@ import {
   buildEmployeesFromRows,
   ColumnDetection,
   DetectedColumnType,
+  ParsedEmployeeRow,
 } from '../utils/importer';
 
 interface EmployeesViewProps {
@@ -85,7 +82,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
   const [rawCsvInput, setRawCsvInput] = useState<string>('');
   const [detectedCols, setDetectedCols] = useState<ColumnDetection[] | null>(null);
   const [dataRows, setDataRows] = useState<string[][] | null>(null);
-  const [parsedImportRows, setParsedImportRows] = useState<any[] | null>(null);
+  const [parsedImportRows, setParsedImportRows] = useState<ParsedEmployeeRow[] | null>(null);
 
   // Form & Feedback State (No window.alert in iframe)
   const [formError, setFormError] = useState<string | null>(null);
@@ -161,7 +158,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
         jobTitle: jobTitle || 'General Staff',
         department: department || 'General',
         grossMonthlySalary,
-        startDate: new Date().toISOString().split('T')[0],
+        startDate: new Date().toISOString().slice(0, 10),
         isActive: true,
         bankName,
         bankAccountNumber: bankAccount,
@@ -235,7 +232,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
           jobTitle: 'Imported Staff',
           department: 'Operations',
           grossMonthlySalary: row.grossSalary,
-          startDate: new Date().toISOString().split('T')[0],
+          startDate: new Date().toISOString().slice(0, 10),
           isActive: true,
         };
         onSaveEmployee(newEmp);
@@ -504,7 +501,7 @@ export const EmployeesView: React.FC<EmployeesViewProps> = ({
                     id="emp-id"
                     type="text"
                     value={idNumber}
-                    onChange={(e) => handleIdChange(e.target.value)}
+                    onChange={(e) => void handleIdChange(e.target.value)}
                     placeholder="YYMMDD GSSS C A Z"
                     className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
                   />

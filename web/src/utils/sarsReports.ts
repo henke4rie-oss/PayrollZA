@@ -213,7 +213,7 @@ export function generateUi19Submission(payrollRun: PayrollRun, tenant: Tenant, e
 }
 
 // COIDA (Compensation for Occupational Injuries and Diseases Act) W.As.8 Return of Earnings.
-export function generateCoidaReturn(payrollRun: PayrollRun, tenant: Tenant, employees: Employee[]) {
+export function generateCoidaReturn(payrollRun: PayrollRun, tenant: Tenant, _employees: Employee[]) {
   const ANNUAL_COIDA_CEILING = 568959; // Statutory maximum earnings per employee per year
   const MONTHLY_COIDA_CEILING = ANNUAL_COIDA_CEILING / 12; // ~R47,413.25
 

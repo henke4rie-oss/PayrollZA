@@ -14,7 +14,7 @@ Zero-Liability & Security Standards:
 """
 */
 
-import { Employee, PayrollRun, Payslip } from '../types';
+import { Employee, PayrollRun } from '../types';
 
 export type BankExportFormat = 'universal_csv' | 'fnb_enterprise' | 'standard_bank' | 'nedbank_capitec';
 

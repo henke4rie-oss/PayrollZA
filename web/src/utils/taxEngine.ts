@@ -306,7 +306,6 @@ export function validateSouthAfricanId(idNumber: string): {
   const currentYY = now.getFullYear() % 100;
   const century = yy > currentYY ? 1900 : 2000;
   const birthYear = century + yy;
-  const birthDate = new Date(birthYear, mm - 1, dd);
 
   let age = now.getFullYear() - birthYear;
   const hasHadBirthdayThisYear =
@@ -345,6 +344,7 @@ export function calculateAgeFromDateOfBirth(dateOfBirth: string, asOfDate: Date 
   const parts = dateOfBirth.split('-').map(Number);
   if (parts.length !== 3 || parts.some(isNaN)) return 0;
   const [birthYear, birthMonth, birthDay] = parts;
+  if (birthYear === undefined || birthMonth === undefined || birthDay === undefined) return 0;
 
   const currentYear = asOfDate.getFullYear();
   const currentMonth = asOfDate.getMonth() + 1;

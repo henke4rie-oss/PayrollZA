@@ -14,20 +14,14 @@ High-density overview of the active tenant's payroll:
 import React from 'react';
 import {
   Building2,
-  Calendar,
   CheckCircle2,
-  AlertCircle,
   TrendingUp,
   FileSpreadsheet,
-  ShieldCheck,
   ArrowRight,
   Clock,
-  Sparkles,
   DollarSign,
-  Download,
-  Eye,
 } from 'lucide-react';
-import { Employee, PayrollRun, Tenant, UserRole } from '../types';
+import { Employee, PayrollRun, Payslip, Tenant, UserRole } from '../types';
 
 interface DashboardViewProps {
   tenant: Tenant;
@@ -35,14 +29,13 @@ interface DashboardViewProps {
   payrollRuns: PayrollRun[];
   currentUserRole: UserRole;
   onNavigateTab: (tab: string) => void;
-  onViewPayslip: (slip: any) => void;
+  onViewPayslip: (slip: Payslip) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   tenant,
   employees,
   payrollRuns,
-  currentUserRole,
   onNavigateTab,
   onViewPayslip,
 }) => {

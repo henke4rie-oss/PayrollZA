@@ -32,8 +32,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
       if (cancelled) return;
       setApi(result.online ? { state: 'online', database: result.database } : { state: 'offline' });
     };
-    ping();
-    const timer = setInterval(ping, 15000);
+    void ping();
+    const timer = setInterval(() => void ping(), 15000);
     return () => {
       cancelled = true;
       clearInterval(timer);

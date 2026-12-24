@@ -28,6 +28,22 @@ export interface SaIdValidation {
   error?: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+// FastAPI errors: 400 = business rule (detail is a string), 422 = bad request shape
+// (detail is a list of {msg}). Returns undefined when there is no usable detail.
+function errorDetail(data: unknown): string | undefined {
+  if (!isRecord(data)) return undefined;
+  const detail = data.detail;
+  if (Array.isArray(detail)) {
+    const first: unknown = detail[0];
+    return isRecord(first) && typeof first.msg === 'string' ? first.msg : undefined;
+  }
+  return typeof detail === 'string' ? detail : undefined;
+}
+
 // Shared helper: POST JSON, return parsed JSON, turn failures into readable errors.
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   let response: Response;
@@ -42,11 +58,9 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
     throw new Error(`Cannot reach the payroll API at ${API_URL}. Is it running?`);
   }
 
-  const data = await response.json().catch(() => ({}));
+  const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    // 400 = business rule (detail is a string), 422 = bad request shape (detail is a list)
-    const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
-    throw new Error(detail || `Payroll API error (${response.status})`);
+    throw new Error(errorDetail(data) || `Payroll API error (${response.status})`);
   }
   return data as T;
 }
@@ -104,8 +118,9 @@ export async function checkApiHealth(): Promise<{ online: boolean; database?: st
   try {
     const response = await fetch(`${API_URL}/health`);
     if (!response.ok) return { online: false };
-    const data = await response.json();
-    return { online: true, database: data.database };
+    const data: unknown = await response.json();
+    const database = isRecord(data) && typeof data.database === 'string' ? data.database : undefined;
+    return { online: true, database };
   } catch {
     return { online: false };
   }

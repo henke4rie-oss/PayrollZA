@@ -5,7 +5,7 @@ Payroll calculation and SA ID validation run on the API. Employee and payroll-ru
 data is kept in the browser (localStorage) for this demo.
 */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { DashboardView } from './components/DashboardView';
 import { PayrollRunView } from './components/PayrollRunView';
@@ -21,7 +21,9 @@ export default function App() {
   // Single demo company (workspace) loaded from local storage
   const [tenant] = useState<Tenant>(() => {
     const all = storage.getTenants();
-    return all.find((t) => t.id === storage.getActiveTenantId()) || all[0];
+    const found = all.find((t) => t.id === storage.getActiveTenantId()) ?? all[0];
+    if (!found) throw new Error('No workspace found in local storage.');
+    return found;
   });
   const currentUserRole = storage.getCurrentUserRole();
 

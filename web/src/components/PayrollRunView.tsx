@@ -18,10 +18,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   FileText,
-  AlertCircle,
   Play,
-  RotateCcw,
-  Sparkles,
   Landmark,
   MessageCircle,
   RefreshCw,
@@ -85,6 +82,7 @@ export const PayrollRunView: React.FC<PayrollRunViewProps> = ({
       );
       const generatedPayslips: Payslip[] = activeEmployees.map((emp, i) => {
         const calc = calcs[i];
+        if (!calc) throw new Error(`Missing payroll calculation for ${emp.fullName}.`);
         return {
           id: `slip-${emp.id}-${period.replace('/', '')}-${Date.now()}`,
           tenantId: tenant.id,
@@ -229,7 +227,7 @@ export const PayrollRunView: React.FC<PayrollRunViewProps> = ({
 
             {/* Execute Calculation Button */}
             <button
-              onClick={handleExecutePayroll}
+              onClick={() => void handleExecutePayroll()}
               disabled={isCalculating}
               className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-md transition-colors disabled:opacity-50"
             >
@@ -280,7 +278,7 @@ export const PayrollRunView: React.FC<PayrollRunViewProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               {activeRun.status === 'draft' && (
                 <button
-                  onClick={handleFinalizeRun}
+                  onClick={() => void handleFinalizeRun()}
                   disabled={isFinalizing}
                   className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-md shadow-sm transition-colors"
                 >

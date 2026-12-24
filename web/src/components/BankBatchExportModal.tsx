@@ -15,12 +15,7 @@ import React, { useState } from 'react';
 import {
   X,
   Download,
-  ShieldCheck,
   AlertTriangle,
-  Building2,
-  CheckCircle2,
-  Lock,
-  ArrowRight,
   Eye,
   EyeOff,
   Landmark,

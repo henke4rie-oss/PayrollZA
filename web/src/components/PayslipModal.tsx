@@ -15,9 +15,8 @@ Basic Conditions of Employment Act No. 75 of 1997:
 */
 
 import React from 'react';
-import { X, Printer, Download, ShieldCheck, Building2, CheckCircle2, MessageCircle } from 'lucide-react';
+import { X, Printer, CheckCircle2, MessageCircle } from 'lucide-react';
 import { Payslip, Tenant } from '../types';
-import { maskSouthAfricanId } from '../utils/security';
 
 interface PayslipModalProps {
   payslip: Payslip;
